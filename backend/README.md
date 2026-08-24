@@ -53,6 +53,9 @@ uv run uvicorn app.main:app --reload
 The frontend expects `NEXT_API_URL=http://localhost:8000` in
 `frontend/.env.local`.
 
+Password recovery is delivered through Resend's HTTPS API using
+`RESEND_API_KEY` and `EMAIL_FROM`, so it works without Railway SMTP access.
+
 `reset-admin-password` updates only the configured existing administrator and
 revokes all of that account's sessions. It is intentionally not part of the
 Railway pre-deploy command.

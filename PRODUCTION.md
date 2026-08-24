@@ -13,7 +13,7 @@ Backend Railway variables:
 - `FRONTEND_URL` set to the deployed frontend origin
 - bootstrap admin credentials; changing them later does not overwrite an existing administrator
 - Cloudinary cloud name, API key, and API secret
-- SMTP host, port, username/password when required, from address, and TLS setting
+- Resend API key and a sender under a Resend-verified domain (`EMAIL_FROM` may include a display name)
 
 Frontend Railway variables:
 
@@ -67,5 +67,5 @@ Maintain an external uptime check for the frontend `/login` page and backend `/h
 ## Routine maintenance
 
 - Review dependency and base-image updates monthly.
-- Review active administrators, SMTP delivery, database capacity, Cloudinary usage, and Railway resource graphs weekly during launch.
+- Review active administrators, Resend delivery/activity, database capacity, Cloudinary usage, and Railway resource graphs weekly during launch.
 - Run the repository's backend and frontend verification commands before every release.

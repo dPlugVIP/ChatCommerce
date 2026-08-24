@@ -111,7 +111,7 @@ async def forgot_password(
     await enforce_rate_limit(
         request, settings, "password-forgot", limit=4, window_seconds=3600, identity=email
     )
-    if not settings.smtp_host or not settings.smtp_from_email:
+    if not settings.resend_api_key or not settings.email_from:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, "Password recovery is not configured"
         )
@@ -140,7 +140,7 @@ async def forgot_password(
         def deliver() -> None:
             try:
                 send_password_reset_email(user.email, raw_token, settings)
-            except Exception as exc:  # SMTP adapters expose multiple exception types
+            except Exception as exc:  # Resend can surface transport and API errors.
                 logger.error("password_reset_email_failed", user_id=str(user.id), error=str(exc))
 
         background_tasks.add_task(deliver)

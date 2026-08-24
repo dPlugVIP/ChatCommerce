@@ -38,12 +38,8 @@ class Settings(BaseSettings):
     cloudinary_api_key: str | None = None
     cloudinary_api_secret: str | None = None
 
-    smtp_host: str | None = None
-    smtp_port: int = 587
-    smtp_username: str | None = None
-    smtp_password: str | None = None
-    smtp_from_email: str | None = None
-    smtp_use_tls: bool = True
+    resend_api_key: str | None = None
+    email_from: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -91,8 +87,8 @@ class Settings(BaseSettings):
                 "CLOUDINARY_CLOUD_NAME": self.cloudinary_cloud_name,
                 "CLOUDINARY_API_KEY": self.cloudinary_api_key,
                 "CLOUDINARY_API_SECRET": self.cloudinary_api_secret,
-                "SMTP_HOST": self.smtp_host,
-                "SMTP_FROM_EMAIL": self.smtp_from_email,
+                "RESEND_API_KEY": self.resend_api_key,
+                "EMAIL_FROM": self.email_from,
             }
             missing = [name for name, value in required.items() if not value]
             if missing:
