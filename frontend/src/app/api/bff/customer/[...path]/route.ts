@@ -6,6 +6,7 @@ import {
   backendRequest,
   customerBackendRequest,
 } from "@/lib/api/server-client";
+import { rejectUntrustedMutation } from "@/lib/api/request-security";
 
 type Ctx = { params: Promise<{ path: string[] }> };
 
@@ -32,6 +33,8 @@ function notFound() {
 }
 
 async function forward(request: Request, ctx: Ctx, method: string) {
+  const rejected = rejectUntrustedMutation(request, method);
+  if (rejected) return rejected;
   const { path } = await ctx.params;
   if (path.length === 0 || !ALLOWED_ROOTS.has(path[0])) return notFound();
 
@@ -56,6 +59,21 @@ async function forward(request: Request, ctx: Ctx, method: string) {
     return response;
   }
 
+  if (
+    path[0] === "auth" &&
+    path[1] === "password" &&
+    (path[2] === "forgot" || path[2] === "reset") &&
+    method === "POST"
+  ) {
+    const result = await backendRequest<unknown>(`/auth/password/${path[2]}`, {
+      method,
+      body: await request.text(),
+    });
+    if (!result.ok) return NextResponse.json(result.problem, { status: result.status });
+    if (result.status === 204 || result.data === null) return new NextResponse(null, { status: result.status });
+    return NextResponse.json(result.data, { status: result.status });
+  }
+
   if (path[0] === "session") {
     if (method === "GET") {
       const result = await customerBackendRequest<BackendUser>("/auth/session");
@@ -78,6 +96,11 @@ async function forward(request: Request, ctx: Ctx, method: string) {
   });
 
   if (!result.ok) return NextResponse.json(result.problem, { status: result.status });
+  if (path.join("/") === "auth/password/change") {
+    const response = new NextResponse(null, { status: 204 });
+    response.cookies.set(CUSTOMER_SESSION_COOKIE, "", { ...cookieOptions(), maxAge: 0 });
+    return response;
+  }
   if (result.status === 204 || result.data === null) return new NextResponse(null, { status: result.status });
   return NextResponse.json(result.data, { status: result.status });
 }

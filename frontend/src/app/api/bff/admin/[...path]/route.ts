@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 
 import { adminBackendRequest } from "@/lib/api/server-client";
+import { rejectUntrustedMutation } from "@/lib/api/request-security";
 
 type Ctx = { params: Promise<{ path: string[] }> };
 
-const ALLOWED_ROOTS = new Set(["session", "products", "conversations", "messages", "settings", "media"]);
+const ALLOWED_ROOTS = new Set(["auth", "session", "products", "conversations", "messages", "settings", "media"]);
 
 function notFound() {
   return NextResponse.json(
@@ -14,6 +15,8 @@ function notFound() {
 }
 
 async function forward(request: Request, ctx: Ctx, method: string) {
+  const rejected = rejectUntrustedMutation(request, method);
+  if (rejected) return rejected;
   const { path } = await ctx.params;
   if (path.length === 0 || !ALLOWED_ROOTS.has(path[0])) return notFound();
 
@@ -46,6 +49,28 @@ async function forward(request: Request, ctx: Ctx, method: string) {
       body: await request.formData(),
     });
     if (!result.ok) return NextResponse.json(result.problem, { status: result.status });
+    return NextResponse.json(result.data, { status: result.status });
+  }
+
+  if (path[0] === "auth") {
+    const body = method !== "GET" && method !== "DELETE" ? await request.text() : undefined;
+    const result = await adminBackendRequest<unknown>(`/${path.join("/")}`, {
+      method,
+      body: body || undefined,
+    });
+    if (!result.ok) return NextResponse.json(result.problem, { status: result.status });
+    if (path.join("/") === "auth/password/change") {
+      const response = new NextResponse(null, { status: 204 });
+      response.cookies.set("chatcommerce_admin", "", {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 0,
+      });
+      return response;
+    }
+    if (result.status === 204 || result.data === null) return new NextResponse(null, { status: result.status });
     return NextResponse.json(result.data, { status: result.status });
   }
 

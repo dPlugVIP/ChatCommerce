@@ -1,13 +1,13 @@
 "use client";
 
-import { ArchiveIcon, MoreVerticalIcon, SearchIcon, SendIcon, SlidersHorizontalIcon } from "lucide-react";
-import { useState } from "react";
+import { ArchiveIcon, ArrowLeftIcon, SearchIcon, SendIcon, SlidersHorizontalIcon } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, InputGroupTextarea } from "@/components/ui/input-group";
 import { Message, MessageContent, MessageFooter, MessageGroup } from "@/components/ui/message";
 import {
   MessageScroller,
@@ -17,7 +17,7 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller";
-import { getConversation, sendAdminMessage } from "@/lib/api/admin";
+import { getConversation, getConversations, sendAdminMessage, setConversationStatus } from "@/lib/api/admin";
 import { cn } from "@/lib/utils";
 import type { Conversation } from "@/types";
 
@@ -27,13 +27,60 @@ export default function AdminInboxPage({ conversations }: { conversations: Conve
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [query, setQuery] = useState("");
+  const [openOnly, setOpenOnly] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const visibleItems = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    return items.filter((conversation) => {
+      if (openOnly && conversation.status !== "open") return false;
+      return !normalized || conversation.customerName.toLowerCase().includes(normalized) || conversation.lastMessage.toLowerCase().includes(normalized);
+    });
+  }, [items, openOnly, query]);
+
+  const activeId = active?.id;
+  useEffect(() => {
+    let mounted = true;
+    async function refresh() {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const [nextItems, nextActive] = await Promise.all([
+          getConversations(),
+          activeId ? getConversation(activeId) : Promise.resolve(null),
+        ]);
+        if (!mounted) return;
+        setItems(nextItems);
+        if (nextActive) setActive(nextActive);
+      } catch {
+        // Keep the last synchronized view during transient network failures.
+      }
+    }
+    const interval = window.setInterval(() => void refresh(), 5_000);
+    return () => {
+      mounted = false;
+      window.clearInterval(interval);
+    };
+  }, [activeId]);
 
   async function select(conversation: Conversation) {
     setError(null);
     try {
       setActive(await getConversation(conversation.id));
+      setMobileOpen(true);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Unable to load transmission.");
+    }
+  }
+
+  async function changeStatus(status: "open" | "resolved" | "archived") {
+    if (!active) return;
+    try {
+      const updated = await setConversationStatus(active.id, status);
+      setActive(updated);
+      setItems((current) => current.map((item) => item.id === updated.id ? { ...item, ...updated } : item));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Unable to update transmission status.");
     }
   }
 
@@ -55,20 +102,23 @@ export default function AdminInboxPage({ conversations }: { conversations: Conve
 
   return (
     <div className="-m-4 grid min-h-[calc(100svh-4rem)] overflow-hidden md:-m-8 lg:grid-cols-[380px_1fr]">
-      <aside className="border-r bg-[#06131f]">
+      <aside className={cn("border-r bg-[#06131f]", mobileOpen && "hidden lg:block")}>
         <div className="flex h-20 items-center justify-between border-b px-6">
           <h1 className="font-heading text-2xl font-bold uppercase">Active transmissions</h1>
           <div className="flex gap-2">
-            <Button variant="ghost" size="icon-sm" aria-label="Filter conversations">
+            <Button variant={openOnly ? "secondary" : "ghost"} size="icon-sm" aria-label="Filter open conversations" onClick={() => setOpenOnly((value) => !value)}>
               <SlidersHorizontalIcon />
-            </Button>
-            <Button variant="ghost" size="icon-sm" aria-label="Search conversations">
-              <SearchIcon />
             </Button>
           </div>
         </div>
+        <div className="border-b p-3">
+          <InputGroup className="rounded-none bg-background">
+            <InputGroupAddon><SearchIcon /></InputGroupAddon>
+            <InputGroupInput value={query} onChange={(event) => setQuery(event.target.value)} placeholder="SEARCH TRANSMISSIONS..." />
+          </InputGroup>
+        </div>
         <div className="flex flex-col">
-          {items.map((conversation) => (
+          {visibleItems.map((conversation) => (
             <button
               key={conversation.id}
               className={cn(
@@ -93,8 +143,9 @@ export default function AdminInboxPage({ conversations }: { conversations: Conve
           ))}
         </div>
       </aside>
-      {active ? <section className="hidden min-h-0 flex-col lg:flex">
+      {active ? <section className={cn("min-h-0 flex-col", mobileOpen ? "flex" : "hidden lg:flex")}>
         <header className="flex h-20 items-center gap-4 border-b px-6">
+          <Button variant="ghost" size="icon-sm" className="lg:hidden" aria-label="Back to conversations" onClick={() => setMobileOpen(false)}><ArrowLeftIcon /></Button>
           <Avatar className="size-12 rounded-none border border-primary">
             <AvatarImage src={active.avatar} />
             <AvatarFallback>{active.customerInitials}</AvatarFallback>
@@ -103,17 +154,14 @@ export default function AdminInboxPage({ conversations }: { conversations: Conve
             <h2 className="truncate font-heading text-xl font-bold uppercase text-primary">{active.customerName}</h2>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Badge variant="secondary">{active.status}</Badge>
-              <span>Customer since 2023</span>
+              <span>{active.messages.length} messages</span>
             </div>
           </div>
-          <Button variant="outline">
+          <Button variant="outline" onClick={() => void changeStatus("archived")}>
             <ArchiveIcon data-icon="inline-start" />
             Archive
           </Button>
-          <Button>Resolve</Button>
-          <Button variant="ghost" size="icon-sm" aria-label="Conversation options">
-            <MoreVerticalIcon />
-          </Button>
+          <Button onClick={() => void changeStatus(active.status === "open" ? "resolved" : "open")}>{active.status === "open" ? "Resolve" : "Reopen"}</Button>
         </header>
         <MessageScrollerProvider>
           <MessageScroller className="hud-grid flex-1 bg-muted/20">
@@ -162,7 +210,7 @@ export default function AdminInboxPage({ conversations }: { conversations: Conve
             />
             <InputGroupAddon align="block-end" className="justify-between border-t">
               <span className="text-xs text-muted-foreground">Press Ctrl + Enter to send</span>
-              <InputGroupButton disabled={sending} onClick={() => void send()}>
+              <InputGroupButton disabled={sending || active.status !== "open"} onClick={() => void send()}>
                 Send
                 <SendIcon data-icon="inline-end" />
               </InputGroupButton>

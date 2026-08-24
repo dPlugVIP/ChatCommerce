@@ -1,11 +1,12 @@
 import asyncio
 import sys
+from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.core.config import get_settings
 from app.core.security import hash_password
-from app.db.models import BusinessSettings, Category, Product, User
+from app.db.models import BusinessSettings, Category, Product, Session, User
 from app.db.session import make_session_factory
 
 
@@ -67,10 +68,35 @@ async def seed_admin() -> None:
         await db.commit()
 
 
+async def reset_admin_password() -> None:
+    """Manual break-glass recovery; never run from the deploy hook."""
+    settings = get_settings()
+    if not settings.bootstrap_admin_email or not settings.bootstrap_admin_password:
+        raise RuntimeError("BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD are required")
+    factory = make_session_factory(settings)
+    async with factory() as db:
+        email = settings.bootstrap_admin_email.lower().strip()
+        admin = await db.scalar(select(User).where(User.email == email, User.role == "admin"))
+        if not admin:
+            raise RuntimeError("Configured bootstrap administrator does not exist")
+        admin.password_hash = hash_password(settings.bootstrap_admin_password)
+        await db.execute(
+            update(Session)
+            .where(Session.user_id == admin.id, Session.revoked_at.is_(None))
+            .values(revoked_at=datetime.now(UTC))
+        )
+        await db.commit()
+
+
 def main() -> None:
-    if sys.argv[1:] != ["seed-admin"]:
-        raise SystemExit("Usage: python -m app.cli seed-admin")
-    asyncio.run(seed_admin())
+    command = sys.argv[1:]
+    if command == ["seed-admin"]:
+        asyncio.run(seed_admin())
+        return
+    if command == ["reset-admin-password"]:
+        asyncio.run(reset_admin_password())
+        return
+    raise SystemExit("Usage: python -m app.cli [seed-admin|reset-admin-password]")
 
 
 if __name__ == "__main__":

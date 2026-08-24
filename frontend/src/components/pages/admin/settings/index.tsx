@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { BrandAssetField } from "@/components/gui/brand-asset-field";
+import { AccountSecurity } from "@/components/gui/account-security";
 import { TelemetryLabel } from "@/components/gui/system";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -129,6 +130,8 @@ export default function AdminSettingsPage() {
             </Field>
           </CardContent>
         </Card>
+
+        <AccountSecurity />
       </div>
 
       <aside className="xl:sticky xl:top-8 xl:h-fit">

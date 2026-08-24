@@ -16,12 +16,12 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
             <Link href="/" className="flex items-center border-b-2 border-primary px-5 text-primary">Catalog</Link>
             <Link href="/chat" className="flex items-center px-5 text-muted-foreground hover:text-primary">Secure uplink</Link>
           </nav>
-          <div className="mx-auto hidden w-full max-w-md md:block">
+          <form action="/" className="mx-auto hidden w-full max-w-md md:block">
             <InputGroup className="h-10 rounded-none border-border bg-muted/40 font-mono text-xs">
               <InputGroupAddon><SearchIcon /></InputGroupAddon>
-              <InputGroupInput placeholder="QUERY RESTRICTED INVENTORY..." />
+              <InputGroupInput name="q" placeholder="QUERY RESTRICTED INVENTORY..." />
             </InputGroup>
-          </div>
+          </form>
           <SystemStatus />
           <Link href="/chat" aria-label="Open secure messages" className={cn(buttonVariants({ variant: "outline", size: "icon-sm" }), "rounded-none")}>
             <MessageSquareIcon />

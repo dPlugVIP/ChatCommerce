@@ -3,10 +3,11 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ArrowLeftIcon, CloudUploadIcon, ImagePlusIcon, SaveIcon } from "lucide-react";
+import { ArrowLeftIcon, SaveIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { ProductImageField } from "@/components/gui/product-image-field";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -106,30 +107,20 @@ export default function ProductEditorPage({ product = emptyProduct }: { product?
           <Card>
             <CardHeader className="flex-row items-center justify-between border-b">
               <CardTitle>Media</CardTitle>
-              <Button variant="ghost" size="icon-sm" aria-label="Add image">
-                <ImagePlusIcon />
-              </Button>
             </CardHeader>
             <CardContent className="flex flex-col gap-6">
-              <button className="flex min-h-44 flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/40 text-center" type="button">
-                <CloudUploadIcon className="text-muted-foreground" />
-                <span className="font-medium">Drag and drop images here, or click to browse</span>
-                <span className="text-sm text-muted-foreground">PNG, JPG up to 10MB</span>
-              </button>
+              <ProductImageField onUploaded={(src) => setDraft({ ...draft, images: [{ src, alt: draft.images[0]?.alt ?? draft.title }] })} />
               <Field>
                 <FieldLabel htmlFor="image-url">Image URL</FieldLabel>
                 <Input id="image-url" type="url" value={draft.images[0]?.src ?? ""} onChange={(event) => setDraft({ ...draft, images: [{ src: event.target.value, alt: draft.images[0]?.alt ?? draft.title }] })} />
               </Field>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                {product.images.concat(product.images).slice(0, 3).map((image, index) => (
+                {draft.images.map((image, index) => (
                   <div key={`${image.src}-${index}`} className="relative aspect-square overflow-hidden rounded-lg border bg-muted">
                     <Image src={image.src} alt={image.alt} fill unoptimized sizes="25vw" className="object-cover" />
                     {index === 0 ? <span className="absolute left-2 top-2 rounded bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">MAIN</span> : null}
                   </div>
                 ))}
-                <button className="flex aspect-square items-center justify-center rounded-lg border border-dashed text-muted-foreground" type="button">
-                  <ImagePlusIcon />
-                </button>
               </div>
             </CardContent>
           </Card>

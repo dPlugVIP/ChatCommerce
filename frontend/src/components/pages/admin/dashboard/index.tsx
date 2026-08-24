@@ -41,10 +41,10 @@ export default function AdminDashboardPage({ products, conversations }: { produc
         </GuiPanel>
         <GuiPanel className="p-6" label="Diagnostics">
           <div className="flex flex-col gap-5 pt-3 font-mono text-xs uppercase">
-            <div className="flex justify-between border-b pb-3"><span className="text-muted-foreground">Uplink strength</span><span className="text-primary">99.8%</span></div>
-            <div className="flex justify-between border-b pb-3"><span className="text-muted-foreground">Catalog node</span><span className="text-secondary">Online</span></div>
-            <div className="flex justify-between border-b pb-3"><span className="text-muted-foreground">Threat scan</span><span className="text-secondary">Clear</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Data stream</span><span className="text-primary">Active</span></div>
+            <div className="flex justify-between border-b pb-3"><span className="text-muted-foreground">Inventory records</span><span className="text-primary">{products.length}</span></div>
+            <div className="flex justify-between border-b pb-3"><span className="text-muted-foreground">Conversation records</span><span className="text-secondary">{conversations.length}</span></div>
+            <div className="flex justify-between border-b pb-3"><span className="text-muted-foreground">Data source</span><span className="text-secondary">Backend API</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Refresh mode</span><span className="text-primary">On request</span></div>
           </div>
         </GuiPanel>
       </div>

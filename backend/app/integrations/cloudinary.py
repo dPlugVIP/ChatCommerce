@@ -40,7 +40,14 @@ def get_cloudinary_config(settings: Settings) -> CloudinaryConfig | None:
     )
 
 
-def upload_brand_image(data: bytes, filename: str, kind: str, settings: Settings) -> UploadedImage:
+def upload_image(
+    data: bytes,
+    filename: str,
+    *,
+    folder: str,
+    public_id_prefix: str,
+    settings: Settings,
+) -> UploadedImage:
     config = get_cloudinary_config(settings)
     if not config:
         raise RuntimeError("Cloudinary is not configured")
@@ -55,19 +62,39 @@ def upload_brand_image(data: bytes, filename: str, kind: str, settings: Settings
         response: dict[str, Any] = cloudinary.uploader.upload(
             BytesIO(data),
             resource_type="image",
-            folder="dplugvip/branding",
-            public_id=f"{kind}-{uuid.uuid4().hex}",
+            folder=folder,
+            public_id=f"{public_id_prefix}-{uuid.uuid4().hex}",
             filename_override=filename,
             use_filename=False,
             unique_filename=True,
             overwrite=False,
         )
     except CloudinaryError as exc:
-        raise RuntimeError("Brand asset upload failed") from exc
+        raise RuntimeError("Image upload failed") from exc
     return UploadedImage(
         url=str(response["secure_url"]),
         public_id=str(response["public_id"]),
         width=int(response["width"]) if response.get("width") else None,
         height=int(response["height"]) if response.get("height") else None,
         format=str(response["format"]) if response.get("format") else None,
+    )
+
+
+def upload_brand_image(data: bytes, filename: str, kind: str, settings: Settings) -> UploadedImage:
+    return upload_image(
+        data,
+        filename,
+        folder="dplugvip/branding",
+        public_id_prefix=kind,
+        settings=settings,
+    )
+
+
+def upload_product_image(data: bytes, filename: str, settings: Settings) -> UploadedImage:
+    return upload_image(
+        data,
+        filename,
+        folder="dplugvip/products",
+        public_id_prefix="product",
+        settings=settings,
     )

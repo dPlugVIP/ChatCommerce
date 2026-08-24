@@ -28,6 +28,8 @@ class Settings(BaseSettings):
 
     session_secret: str | None = None
     access_token_ttl_minutes: int = 60
+    password_reset_ttl_minutes: int = 30
+    frontend_url: str = "http://localhost:3000"
 
     bootstrap_admin_email: str | None = None
     bootstrap_admin_password: str | None = None
@@ -35,6 +37,13 @@ class Settings(BaseSettings):
     cloudinary_cloud_name: str | None = None
     cloudinary_api_key: str | None = None
     cloudinary_api_secret: str | None = None
+
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_from_email: str | None = None
+    smtp_use_tls: bool = True
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -82,10 +91,18 @@ class Settings(BaseSettings):
                 "CLOUDINARY_CLOUD_NAME": self.cloudinary_cloud_name,
                 "CLOUDINARY_API_KEY": self.cloudinary_api_key,
                 "CLOUDINARY_API_SECRET": self.cloudinary_api_secret,
+                "SMTP_HOST": self.smtp_host,
+                "SMTP_FROM_EMAIL": self.smtp_from_email,
             }
             missing = [name for name, value in required.items() if not value]
             if missing:
                 raise ValueError(f"Missing production settings: {', '.join(missing)}")
+            if self.frontend_url.startswith("http://localhost"):
+                raise ValueError("FRONTEND_URL must use the deployed frontend origin in production")
+            if self.session_secret and len(self.session_secret) < 32:
+                raise ValueError("SESSION_SECRET must be at least 32 characters in production")
+            if self.bootstrap_admin_password and len(self.bootstrap_admin_password) < 12:
+                raise ValueError("BOOTSTRAP_ADMIN_PASSWORD must be at least 12 characters")
 
         if self.app_env == "test":
             unsafe = [

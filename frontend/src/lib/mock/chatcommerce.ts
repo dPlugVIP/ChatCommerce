@@ -197,7 +197,7 @@ export const conversations: Conversation[] = [
     id: "conv-elena",
     customerName: "Elena Lopez",
     customerInitials: "EL",
-    status: "closed",
+    status: "resolved",
     unreadCount: 0,
     lastMessage: "I need to return order #4920.",
     lastMessageAt: "Yesterday",

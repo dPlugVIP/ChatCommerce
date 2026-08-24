@@ -63,7 +63,7 @@ export function AccessTerminal({ mode }: { mode: "login" | "register" }) {
             <CardTitle className="font-heading text-3xl font-black uppercase tracking-[-0.04em] md:text-4xl">
               {isRegister ? "Create clearance" : "Identify yourself"}
             </CardTitle>
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">Terminal ID: DPL-VIP-77 // Session encrypted</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">Terminal ID: DPL-VIP-77 // Authenticated session</p>
           </CardHeader>
           <CardContent className="px-6 py-8 md:px-9">
             <form className="flex flex-col gap-6" onSubmit={submit}>
@@ -109,7 +109,7 @@ export function AccessTerminal({ mode }: { mode: "login" | "register" }) {
               </Button>
               <div className="flex items-center justify-center gap-3 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
                 <span className="border border-border px-2 py-1">SYS: LOCKED</span>
-                <span className="border border-border px-2 py-1">IP: ENCRYPTED</span>
+                <span className="border border-border px-2 py-1">IP: PROTECTED</span>
               </div>
               <p className="text-center font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
                 {isRegister ? "Existing clearance?" : "No clearance profile?"}{" "}

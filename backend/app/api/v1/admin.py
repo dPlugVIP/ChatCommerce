@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -8,12 +8,15 @@ from sqlalchemy.orm import selectinload
 from app.api.v1.catalog import product_view
 from app.api.v1.conversations import conversation_view, message_view
 from app.api.v1.schemas import (
+    ConversationStatusInput,
     ConversationView,
     MessageInput,
     MessageView,
     ProductInput,
     ProductView,
 )
+from app.core.config import Settings, get_settings
+from app.core.rate_limit import enforce_rate_limit
 from app.core.security import require_admin
 from app.db.models import Category, Conversation, Message, Product, User, utcnow
 from app.db.session import get_db_session
@@ -142,10 +145,17 @@ async def conversation(
 async def reply(
     conversation_id: uuid.UUID,
     payload: MessageInput,
+    request: Request,
     db: AsyncSession = Depends(get_db_session),
     admin: User = Depends(require_admin),
+    settings: Settings = Depends(get_settings),
 ) -> MessageView:
+    await enforce_rate_limit(
+        request, settings, "admin-message", limit=120, window_seconds=60, identity=str(admin.id)
+    )
     conversation = await load_conversation(db, conversation_id)
+    if conversation.status != "open":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Conversation is not open")
     message = Message(
         conversation_id=conversation.id,
         sender_id=admin.id,
@@ -158,3 +168,15 @@ async def reply(
     await db.refresh(message)
     message.sender = admin
     return message_view(message)
+
+
+@router.patch("/conversations/{conversation_id}/status", response_model=ConversationView)
+async def update_conversation_status(
+    conversation_id: uuid.UUID,
+    payload: ConversationStatusInput,
+    db: AsyncSession = Depends(get_db_session),
+) -> ConversationView:
+    conversation = await load_conversation(db, conversation_id)
+    conversation.status = payload.status
+    await db.commit()
+    return conversation_view(conversation)

@@ -33,6 +33,7 @@ To run only the local infrastructure and run Python directly on the host:
 docker compose up -d db redis
 uv run alembic upgrade head
 uv run python -m app.cli seed-admin
+uv run python -m app.cli reset-admin-password  # manual break-glass recovery only
 uv run uvicorn app.main:app --reload
 ```
 
@@ -52,6 +53,10 @@ uv run uvicorn app.main:app --reload
 The frontend expects `NEXT_API_URL=http://localhost:8000` in
 `frontend/.env.local`.
 
+`reset-admin-password` updates only the configured existing administrator and
+revokes all of that account's sessions. It is intentionally not part of the
+Railway pre-deploy command.
+
 ## Railway
 
 Set the service root directory to `backend` and the Railway config path to
@@ -62,11 +67,13 @@ Set the service root directory to `backend` and the Railway config path to
 ## Current Scope
 
 - FastAPI app factory, CORS, and `/health/live`
-- persisted users and opaque bearer sessions
+- persisted users, opaque bearer sessions, password recovery, and session revocation
 - protected customer catalog and product detail endpoints
 - admin product CRUD endpoints
-- customer/admin conversation and message endpoints
+- customer/admin conversation, message, and status endpoints
+- Redis-backed abuse limits and PostgreSQL/Redis readiness checks
+- Cloudinary branding and product-image uploads
 - Alembic migrations and idempotent deployment seed
 
-Cloudinary uploads, Redis pub/sub, and realtime WebSocket fanout remain later
-passes; first-pass chat uses persisted HTTP requests.
+Redis pub/sub and realtime WebSocket fanout remain later passes; the production
+first pass uses persisted HTTP messages with five-second foreground refresh.

@@ -1,11 +1,13 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api.v1.schemas import ConversationView, MessageInput, MessageView
+from app.core.config import Settings, get_settings
+from app.core.rate_limit import enforce_rate_limit
 from app.core.security import require_customer
 from app.db.models import Conversation, Message, User, utcnow
 from app.db.session import get_db_session
@@ -84,9 +86,14 @@ async def get_current(
 @router.post("/current/messages", response_model=MessageView, status_code=status.HTTP_201_CREATED)
 async def send_message(
     payload: MessageInput,
+    request: Request,
     db: AsyncSession = Depends(get_db_session),
     user: User = Depends(require_customer),
+    settings: Settings = Depends(get_settings),
 ) -> MessageView:
+    await enforce_rate_limit(
+        request, settings, "customer-message", limit=60, window_seconds=60, identity=str(user.id)
+    )
     conversation = await load_customer_conversation(db, user.id)
     if not conversation:
         await current(db, user)

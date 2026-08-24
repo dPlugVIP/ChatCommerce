@@ -1,6 +1,5 @@
-// DplugVIP Service Worker v1
-const CACHE_STATIC = "dplugvip-sw-static-v1";
-const CACHE_PAGES = "dplugvip-sw-pages-v1";
+// DplugVIP Service Worker v2
+const CACHE_STATIC = "dplugvip-sw-static-v2";
 
 const PRECACHE_URLS = [
   "/offline.html",
@@ -16,7 +15,7 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  const currentCaches = [CACHE_STATIC, CACHE_PAGES];
+  const currentCaches = [CACHE_STATIC];
   event.waitUntil(
     caches.keys().then((names) =>
       Promise.all(
@@ -39,18 +38,11 @@ self.addEventListener("fetch", (event) => {
   // Always hit the network for API/BFF routes — never serve stale commerce/auth data
   if (url.pathname.startsWith("/api/")) return;
 
-  // Navigation requests: network-first, offline fallback
+  // Navigation requests: network-only with static offline fallback
+  // Protected/authenticated HTML is never stored or served from Cache Storage
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const clone = response.clone();
-          caches.open(CACHE_PAGES).then((cache) => cache.put(request, clone));
-          return response;
-        })
-        .catch(() =>
-          caches.match(request).then((cached) => cached || caches.match("/offline.html"))
-        )
+      fetch(request).catch(() => caches.match("/offline.html"))
     );
     return;
   }

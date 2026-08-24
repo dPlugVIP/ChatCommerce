@@ -1,11 +1,10 @@
 "use client";
 
-import { MoreVerticalIcon, PlusCircleIcon, SendIcon } from "lucide-react";
+import { SendIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
-import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { Message, MessageContent, MessageFooter, MessageGroup } from "@/components/ui/message";
 import {
@@ -26,9 +25,25 @@ export default function CustomerChatPage() {
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
-    getCurrentConversation()
-      .then(setConversation)
-      .catch((caught) => setError(caught instanceof Error ? caught.message : "Unable to open uplink."));
+    let active = true;
+    async function refresh() {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const next = await getCurrentConversation();
+        if (active) {
+          setConversation(next);
+          setError(null);
+        }
+      } catch (caught) {
+        if (active) setError(caught instanceof Error ? caught.message : "Unable to open uplink.");
+      }
+    }
+    void refresh();
+    const interval = window.setInterval(() => void refresh(), 5_000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
   }, []);
 
   async function send() {
@@ -51,9 +66,6 @@ export default function CustomerChatPage() {
       <aside className="hidden border-r bg-[#06131f] md:block">
         <div className="flex h-20 items-center justify-between border-b px-5">
           <h1 className="font-heading text-2xl font-bold uppercase">Active uplinks</h1>
-          <Button variant="ghost" size="icon-sm" aria-label="New message">
-            <PlusCircleIcon />
-          </Button>
         </div>
         <button className="flex w-full gap-4 border-l-4 border-primary bg-primary/10 p-5 text-left shadow-[inset_0_0_18px_rgb(0_231_242/0.08)]" type="button">
           <Avatar className="size-12 rounded-none border border-primary">
@@ -62,9 +74,9 @@ export default function CustomerChatPage() {
           </Avatar>
           <span className="min-w-0 flex-1">
             <span className="flex justify-between gap-4 font-heading font-semibold uppercase">
-              DplugVIP Business <span className="text-sm font-normal text-muted-foreground">Now</span>
+              DplugVIP Business <span className="text-sm font-normal text-muted-foreground">{conversation?.lastMessageAt ?? "--"}</span>
             </span>
-            <span className="block truncate font-mono text-xs text-muted-foreground">Yes, the M3 Max is in stock.</span>
+            <span className="block truncate font-mono text-xs text-muted-foreground">{conversation?.lastMessage ?? "No transmissions yet."}</span>
           </span>
         </button>
       </aside>
@@ -81,9 +93,6 @@ export default function CustomerChatPage() {
               Connection secure // PRX-92A
             </p>
           </div>
-          <Button variant="ghost" size="icon-sm" aria-label="Conversation options">
-            <MoreVerticalIcon />
-          </Button>
         </header>
         <MessageScrollerProvider>
           <MessageScroller className="hud-grid flex-1 bg-muted/20">
@@ -119,13 +128,11 @@ export default function CustomerChatPage() {
         </MessageScrollerProvider>
         <footer className="border-t bg-[#06131f] p-4 md:p-6">
           <InputGroup className="h-14 rounded-none bg-background font-mono text-xs">
-            <InputGroupAddon>
-              <PlusCircleIcon />
-            </InputGroupAddon>
             <InputGroupInput
               placeholder="ENTER TRANSMISSION..."
               value={body}
               onChange={(event) => setBody(event.target.value)}
+              disabled={conversation?.status !== "open"}
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
@@ -134,12 +141,13 @@ export default function CustomerChatPage() {
               }}
             />
             <InputGroupAddon align="inline-end">
-              <InputGroupButton size="icon-sm" className="rounded-none bg-primary text-primary-foreground" aria-label="Send message" disabled={sending} onClick={() => void send()}>
+              <InputGroupButton size="icon-sm" className="rounded-none bg-primary text-primary-foreground" aria-label="Send message" disabled={sending || conversation?.status !== "open"} onClick={() => void send()}>
                 <SendIcon />
               </InputGroupButton>
             </InputGroupAddon>
           </InputGroup>
-          <p className="mt-3 text-center font-mono text-[9px] uppercase tracking-[0.18em] text-muted-foreground">AES-256 channel // End-to-end encrypted</p>
+          {conversation && conversation.status !== "open" ? <p className="mt-3 text-center font-mono text-[10px] uppercase text-muted-foreground">This conversation is {conversation.status}. Contact support to reopen it.</p> : null}
+          <p className="mt-3 text-center font-mono text-[9px] uppercase tracking-[0.18em] text-muted-foreground">Private operator channel // Secure HTTPS connection</p>
         </footer>
       </section>
     </main>

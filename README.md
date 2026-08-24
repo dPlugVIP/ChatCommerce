@@ -39,3 +39,6 @@ PostgreSQL, Redis, migrations, seed data, and API development:
 ```bash
 docker compose -f backend/docker-compose.yml up --build
 ```
+
+See [PRODUCTION.md](PRODUCTION.md) for deployment configuration, backup,
+monitoring, rollback, recovery-email, and incident-readiness requirements.

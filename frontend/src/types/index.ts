@@ -20,7 +20,7 @@ export interface Product {
   features?: string[];
 }
 
-export type ConversationStatus = "open" | "closed" | "archived";
+export type ConversationStatus = "open" | "resolved" | "archived";
 
 export interface ChatMessage {
   id: string;

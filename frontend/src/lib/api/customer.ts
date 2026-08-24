@@ -43,6 +43,20 @@ export function register(name: string, email: string, password: string) {
   });
 }
 
+export function forgotPassword(email: string) {
+  return bff<{ detail: string }>("customer/auth/password/forgot", {
+    method: "POST",
+    body: { email },
+  });
+}
+
+export function resetPassword(token: string, password: string) {
+  return bff<void>("customer/auth/password/reset", {
+    method: "POST",
+    body: { token, password },
+  });
+}
+
 export async function getCurrentConversation(): Promise<Conversation> {
   const conversation = await bff<BackendConversation>("customer/conversations/current");
   return mapConversation(conversation);

@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
 import { FilterIcon, PlusIcon, SearchIcon, SlidersHorizontalIcon } from "lucide-react";
@@ -11,8 +13,18 @@ import { formatMoney } from "@/lib/mock/chatcommerce";
 import { cn } from "@/lib/utils";
 import { GuiPanel } from "@/components/gui/system";
 import type { Product } from "@/types";
+import { useMemo, useState } from "react";
 
 export default function AdminProductsPage({ products }: { products: Product[] }) {
+  const [query, setQuery] = useState("");
+  const [publishedOnly, setPublishedOnly] = useState(false);
+  const [descending, setDescending] = useState(true);
+  const visibleProducts = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    return products
+      .filter((product) => (!publishedOnly || product.status === "published") && (!normalized || `${product.title} ${product.category}`.toLowerCase().includes(normalized)))
+      .toSorted((a, b) => descending ? b.title.localeCompare(a.title) : a.title.localeCompare(b.title));
+  }, [descending, products, publishedOnly, query]);
   return (
     <>
       <PageHeader
@@ -30,21 +42,21 @@ export default function AdminProductsPage({ products }: { products: Product[] })
           <InputGroupAddon>
             <SearchIcon />
           </InputGroupAddon>
-          <InputGroupInput placeholder="Search products..." />
+          <InputGroupInput value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search products..." />
         </InputGroup>
         <div className="flex gap-2">
-          <Button variant="outline" className="rounded-none font-mono text-xs uppercase">
+          <Button variant={publishedOnly ? "secondary" : "outline"} onClick={() => setPublishedOnly((value) => !value)} className="rounded-none font-mono text-xs uppercase">
             <FilterIcon data-icon="inline-start" />
             Filter
           </Button>
-          <Button variant="outline" className="rounded-none font-mono text-xs uppercase">
+          <Button variant="outline" onClick={() => setDescending((value) => !value)} className="rounded-none font-mono text-xs uppercase">
             <SlidersHorizontalIcon data-icon="inline-start" />
-            Sort
+            {descending ? "Z–A" : "A–Z"}
           </Button>
         </div>
       </div>
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {products.map((product) => (
+        {visibleProducts.map((product) => (
           <Link href={`/admin/products/${product.id}`} key={product.id}>
             <GuiPanel className="h-full p-0 transition-colors hover:border-primary" label={`Asset ${product.id}`}>
               <div className="relative aspect-square overflow-hidden bg-muted">

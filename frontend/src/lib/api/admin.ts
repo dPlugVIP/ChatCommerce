@@ -35,9 +35,22 @@ export async function getConversation(id: string): Promise<Conversation> {
   return mapConversation(result);
 }
 
+export async function getConversations(): Promise<Conversation[]> {
+  const result = await bff<BackendConversation[]>("admin/conversations");
+  return result.map(mapConversation);
+}
+
 export async function sendAdminMessage(id: string, body: string): Promise<Conversation> {
   await bff(`admin/conversations/${id}/messages`, { method: "POST", body: { body } });
   return getConversation(id);
+}
+
+export async function setConversationStatus(id: string, status: "open" | "resolved" | "archived") {
+  const result = await bff<BackendConversation>(`admin/conversations/${id}/status`, {
+    method: "PATCH",
+    body: { status },
+  });
+  return mapConversation(result);
 }
 
 type ProductPayload = Omit<Product, "id" | "images" | "tag" | "features" | "specs"> & {
@@ -105,4 +118,40 @@ export function uploadBrandAsset(file: File, kind: BrandAssetKind) {
   form.set("file", file);
   form.set("kind", kind);
   return bffUpload<BrandAssetUpload>("admin/media/branding", form);
+}
+
+export type AccountSession = {
+  id: string;
+  created_at: string;
+  expires_at: string;
+  current: boolean;
+};
+
+export function changeAdminPassword(currentPassword: string, newPassword: string) {
+  return bff<void>("admin/auth/password/change", {
+    method: "POST",
+    body: { current_password: currentPassword, new_password: newPassword },
+  });
+}
+
+export function getAdminSessions() {
+  return bff<AccountSession[]>("admin/auth/sessions");
+}
+
+export function revokeAdminSession(id: string) {
+  return bff<void>(`admin/auth/sessions/${id}`, { method: "DELETE" });
+}
+
+export type UploadedProductImage = {
+  url: string;
+  public_id: string;
+  width?: number;
+  height?: number;
+  format?: string;
+};
+
+export function uploadProductImage(file: File) {
+  const form = new FormData();
+  form.set("file", file);
+  return bffUpload<UploadedProductImage>("admin/media/products", form);
 }

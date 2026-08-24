@@ -43,13 +43,13 @@ export default function ProductDetailPage({ product }: { product: Product }) {
             <MessageSquareIcon data-icon="inline-start" /> Initialize secure inquiry
           </Link>
           <p className="flex items-center justify-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-            <ShieldCheckIcon /> AES-256 operator channel
+            <ShieldCheckIcon /> Private operator channel
           </p>
           <GuiPanel label="Operator response">
             <CardHeader><CardTitle className="font-heading uppercase">DplugVIP operator</CardTitle></CardHeader>
             <CardContent className="flex items-center gap-4">
               <div className="flex size-12 items-center justify-center border border-primary bg-primary/10 font-mono font-bold text-primary">DV</div>
-              <div><p className="font-semibold">Node PRX-92A</p><p className="font-mono text-xs text-muted-foreground">Median response: 00:05:12</p></div>
+              <div><p className="font-semibold">Node PRX-92A</p><p className="font-mono text-xs text-muted-foreground">Response coordinated by the business operator</p></div>
             </CardContent>
           </GuiPanel>
         </div>

@@ -26,6 +26,27 @@ class AuthResult(BaseModel):
     user: UserView
 
 
+class ForgotPasswordInput(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordInput(BaseModel):
+    token: str = Field(min_length=32, max_length=256)
+    password: str = Field(min_length=8, max_length=128)
+
+
+class ChangePasswordInput(BaseModel):
+    current_password: str = Field(min_length=8, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class SessionView(BaseModel):
+    id: uuid.UUID
+    created_at: datetime
+    expires_at: datetime
+    current: bool = False
+
+
 class CategoryView(BaseModel):
     id: uuid.UUID
     slug: str
@@ -82,6 +103,10 @@ class ConversationView(BaseModel):
     messages: list[MessageView] = []
 
 
+class ConversationStatusInput(BaseModel):
+    status: Literal["open", "resolved", "archived"]
+
+
 class BusinessSettingsInput(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     support_email: EmailStr
@@ -100,6 +125,14 @@ class BusinessSettingsView(BusinessSettingsInput):
 
 class BrandAssetView(BaseModel):
     kind: Literal["logo", "brand_mark", "favicon"]
+    url: str
+    public_id: str
+    width: int | None = None
+    height: int | None = None
+    format: str | None = None
+
+
+class MediaAssetView(BaseModel):
     url: str
     public_id: str
     width: int | None = None
