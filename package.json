@@ -1,0 +1,9 @@
+{
+  "name": "chatcommerce",
+  "private": true,
+  "packageManager": "pnpm@10.34.10",
+  "scripts": {
+    "build": "pnpm --filter frontend build",
+    "start": "pnpm --filter frontend start"
+  }
+}
